@@ -323,6 +323,18 @@
           "command": "minapp-vscode.createMiniprogramComponent",
           "group": "navigation@10",
           "when": "minapp-vscode:init && resourceExtname == '' && activeViewlet == 'workbench.view.explorer'"
+        },
+        {
+          "command": "minapp-vscode.changeMap",
+          "group": "navigation",
+          "when": "minapp-vscode:init && resourceScheme == 'file'"
+        }
+      ],
+      "editor/context": [
+        {
+         "command": "minapp-vscode.changeMap",
+          "group": "navigation",
+          "when": "minapp-vscode:init && resourceScheme == 'file'"
         }
       ]
     },
@@ -330,6 +342,11 @@
       {
         "command": "minapp-vscode.createMiniprogramComponent",
         "title": "New Miniprogram Component",
+        "category": "minapp-vscode"
+      },
+      {
+        "command": "minapp-vscode.changeMap",
+        "title": "重建template映射",
         "category": "minapp-vscode"
       }
     ],

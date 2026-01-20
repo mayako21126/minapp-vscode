@@ -11,7 +11,7 @@ interface PropInfo {
 /**
  * js/ts 文件映射缓存
  */
-const wxJsMapCache = new Map<string, string>()
+export const wxJsMapCache = new Map<string, string>()
 /**
  * 结果缓存
  */
