@@ -39,7 +39,7 @@ export class PropDefinitionProvider implements DefinitionProvider {
       } else if (attrName.endsWith('.sync') || (rawAttrValue.startsWith('{{') && rawAttrValue.endsWith('}}'))) {
         return this.searchScript('prop', posWord, document)
       } else if (/^(mut-bind|capture-catch|capture-bind|bind|catch)/.test(attrName) || /\.(user|stop|default)$/.test(attrName)) {
-        return this.searchScript('method', posWord, document)
+        return await this.searchScript('method', posWord, document)
       } else if (document.getWordRangeAtPosition(position, /\{\{[\s\w]+\}\}/)) {
         /**
          * fix case like:
@@ -59,8 +59,9 @@ export class PropDefinitionProvider implements DefinitionProvider {
     return locs
   }
 
-  searchScript(type: 'prop' | 'method', word: string, doc: TextDocument): Location[] {
-    return getProp(doc.fileName, type, word).map(p => p.loc)
+  async searchScript(type: 'prop' | 'method', word: string, doc: TextDocument): Promise<Location[]> {
+    const props = await getProp(doc.fileName, type, word)
+    return props.map(p => p.loc)
   }
 
   searchStyle(className: string, document: TextDocument, position: Position): Location[] {

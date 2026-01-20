@@ -205,7 +205,7 @@ export default abstract class AutoCompletion {
       } else if (typeof attrValue === 'string') {
         if (tag.attrName.startsWith('bind') || tag.attrName.startsWith('catch')) {
           // 函数自动补全
-          return this.autoCompleteMethods(doc, attrValue.replace(/"|'/, ''))
+          return await this.autoCompleteMethods(doc, attrValue.replace(/"|'/, ''))
         } else if (attrValue.trim() === '') {
           const values = await autocompleteTagAttrValue(tag.name, tag.attrName, lc, this.getCustomOptions(doc))
           if (!values.length) return []
@@ -359,7 +359,7 @@ export default abstract class AutoCompletion {
    * @param doc
    * @param prefix 函数前缀,空则查找所有函数
    */
-  autoCompleteMethods(doc: TextDocument, prefix: string): CompletionItem[] {
+  async autoCompleteMethods(doc: TextDocument, prefix: string): Promise<CompletionItem[]> {
     /**
      * 页面周期和组件 生命周期函数,
      * 显示时置于最后
@@ -385,7 +385,7 @@ export default abstract class AutoCompletion {
       'detached',
       'observer',
     ]
-    const methods = getProp(doc.uri.fsPath, 'method', (prefix || '[\\w_$]') + '[\\w\\d_$]*')
+    const methods = await getProp(doc.uri.fsPath, 'method', (prefix || '[\\w_$]') + '[\\w\\d_$]*')
     const root = getRoot(doc)
     return methods.map(l => {
       const c = new CompletionItem(l.name, getMethodKind(l.detail))

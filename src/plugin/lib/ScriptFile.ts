@@ -1,7 +1,7 @@
-import { getFileContent, match, getPositionFromIndex } from './helper'
+import { getFileContent, match, getPositionFromIndex, getRoot } from './helper'
 import * as path from 'path'
 import * as fs from 'fs'
-import { Location, Uri, Position, Range, window } from 'vscode'
+import { Location, Uri, Position, Range, window, workspace } from 'vscode'
 
 interface PropInfo {
   loc: Location
@@ -152,8 +152,7 @@ function getScriptFile(wxmlFile: string): string | undefined {
  * 编辑器 和 文件系统
  * 只能用===判断
  * @param file
- */
-function getVersion(file: string): number {
+ */function getVersion(file: string): number {
   const editor = window.visibleTextEditors.find(e => e.document.fileName === file)
   if (editor) {
     return editor.document.version
@@ -163,14 +162,92 @@ function getVersion(file: string): number {
 }
 
 /**
+ * 搜索包含指定属性的文件
+ * @param rootDir 根目录
+ * @param prop 属性名
+ * @returns 包含属性的文件列表
+ */
+function searchFilesWithProp(rootDir: string, prop: string): string[] {
+  const files: string[] = []
+  const exts = ['.ts', '.js']
+  
+  function traverse(dir: string) {
+    const entries = fs.readdirSync(dir, { withFileTypes: true })
+    for (const entry of entries) {
+      const fullPath = path.join(dir, entry.name)
+      if (entry.isDirectory()) {
+        // 跳过 node_modules 和 .git 等目录
+        if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'dist') {
+          continue
+        }
+        traverse(fullPath)
+      } else if (exts.includes(path.extname(entry.name))) {
+        try {
+          const content = fs.readFileSync(fullPath, 'utf8')
+          if (content.includes(prop)) {
+            files.push(fullPath)
+          }
+        } catch (e) {
+          // 忽略无法读取的文件
+        }
+      }
+    }
+  }
+  
+  try {
+    traverse(rootDir)
+  } catch (e) {
+    // 忽略遍历错误
+  }
+  
+  return files
+}
+/**
  * 提取脚本文件中的定义
  * @param wxmlFile
  * @param type
  * @param prop
  */
-export function getProp(wxmlFile: string, type: string, prop: string): PropInfo[] {
-  const scriptFile = getScriptFile(wxmlFile)
-  if (!scriptFile) return []
+export async function getProp(wxmlFile: string, type: string, prop: string): Promise<PropInfo[]> {
+  let scriptFile = getScriptFile(wxmlFile)
+  
+  if (!scriptFile) {
+    // 尝试从 wxml 文件创建 TextDocument 对象以获取根目录
+    const doc = await workspace.openTextDocument(Uri.file(wxmlFile))
+    const rootDir = getRoot(doc)
+    
+    if (rootDir) {
+      // 搜索包含 prop 的文件
+      const files = searchFilesWithProp(rootDir, prop)
+      
+      if (files.length > 0) {
+        // 显示文件选择窗口
+        const selectedFile = await window.showQuickPick(
+          files.map(file => ({
+            label: path.basename(file),
+            description: path.relative(rootDir, file),
+            path: file
+          })),
+          {
+            title: `选择包含 "${prop}" 的文件`,
+            placeHolder: '请选择一个文件'
+          }
+        )
+        
+        if (selectedFile) {
+          scriptFile = selectedFile.path
+          // 缓存选择结果
+          wxJsMapCache.set(wxmlFile, scriptFile)
+        } else {
+          return []
+        }
+      } else {
+        return []
+      }
+    } else {
+      return []
+    }
+  }
 
   const key = `${scriptFile}?${type}&${prop}`
   const cache = resultCache.get(key)
